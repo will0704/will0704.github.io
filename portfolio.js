@@ -81,11 +81,11 @@ const playCyberKeyClick = (kind = 'activate') => {
 		oscillator.stop(start + duration + .004);
 	};
 	if (hover) {
-		voice('triangle', 510, 205, .016, tail, 1900);
-		voice('sine', 1500, 720, .006, .032, 2650);
+		voice('triangle', 510, 205, .036, tail, 1900);
+		voice('sine', 1500, 720, .014, .032, 2650);
 		return;
 	}
-	voice('square', kind === 'close' ? 620 : 880, kind === 'close' ? 150 : kind === 'confirm' ? 520 : 260, kind === 'close' ? .022 : .018, tail, kind === 'close' ? 1100 : 1600);
+	voice('square', kind === 'close' ? 620 : 880, kind === 'close' ? 150 : kind === 'confirm' ? 520 : 260, kind === 'close' ? .035 : .032, tail, kind === 'close' ? 1100 : 1600);
 };
 ['pointerdown', 'keydown'].forEach((eventName) => document.addEventListener(eventName, () => {
 	if (cyberAudioContext?.state === 'suspended') cyberAudioContext.resume().catch(() => {});

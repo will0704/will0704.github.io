@@ -3325,11 +3325,13 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
 }
 .project-screenshot-stage.is-ready .project-screenshot-layer--left {
     background-image: url("images/optimized/project-wall-left.webp");
-    animation: wall-travel 98s linear infinite paused;
+    opacity: .2;
+    animation: wall-travel 170s linear infinite paused;
 }
 .project-screenshot-stage.is-ready .project-screenshot-layer--right {
     background-image: url("images/optimized/project-wall-right.webp");
-    animation: wall-travel 119s linear infinite reverse paused;
+    opacity: .14;
+    animation: wall-travel 205s linear infinite reverse paused;
 }
 .projects.motion-in-view .project-screenshot-layer { animation-play-state: running; }
 .projects.motion-in-view:has(.card:hover) .project-screenshot-layer { animation-play-state: paused; }
@@ -3346,10 +3348,10 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
     }
 }
 #projects .project-screenshot-stage::after {
-    background: linear-gradient(180deg, #080d1ab5, #080d1a92 45%, #080d1ab5);
+    background: linear-gradient(180deg, #080d1add, #080d1ac9 45%, #080d1ae8);
 }
 [data-theme="light"] #projects .project-screenshot-stage::after {
-    background: linear-gradient(180deg, #eff8fc82, #eef6fcc4 86%);
+    background: linear-gradient(180deg, #eff8fce8, #eef6fce0 86%);
 }
 
 .skills-spotlight, [data-theme="light"] .skills-spotlight {
