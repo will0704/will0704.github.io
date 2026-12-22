@@ -3232,19 +3232,32 @@ body::after {
 .card::after, [data-theme="light"] .card::after { filter: none; }
 .projects:not(.screenshots-ready) .card::after { background-image: none; }
 .home-portrait {
-    align-self: center;
-    height: clamp(480px, 77vh, 750px);
-    overflow: clip;
-    mask-image: linear-gradient(#000 79%, transparent), linear-gradient(90deg, transparent, #000 7% 93%, transparent);
-    mask-composite: intersect;
+    align-self: end;
+    height: min(70vh, 680px);
+    max-width: 600px;
+    min-height: 0;
 }
 .home-portrait img {
-    bottom: auto;
-    top: 3%;
-    left: 53%;
-    width: min(108%, 640px);
-    max-width: none;
-    height: auto;
+    bottom: 0;
+    top: auto;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 760px) {
+    .home-portrait {
+        height: min(58vh, 430px);
+        margin-top: 0;
+        width: min(100%, 380px);
+    }
+    .home-portrait img {
+        bottom: 0;
+        top: auto;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+    }
 }
 .brand, .home-section h1, .hero h1, .projects-title, .card h2,
 .spotlight-copy h3, .contacts h2, .modal-copy h2 {
@@ -3450,6 +3463,8 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
     height: 118px;
     padding-top: 5px;
     transform: translate(-50%, 10px);
+    filter: drop-shadow(0 0 10px var(--projection-beam));
+    animation: hologram-flicker 4.7s steps(1, end) infinite;
 }
 .projection-bay::before {
     content: "";
@@ -3461,6 +3476,9 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
     mask-image: linear-gradient(0deg, #000, #000 18%, transparent 98%);
     transform-origin: center bottom;
     animation: hologram-on .42s cubic-bezier(.17, .72, .27, 1) both;
+}
+.projection-bay::before {
+    animation: hologram-on .42s cubic-bezier(.17, .72, .27, 1) both, hologram-beam-breathe 1.8s .42s ease-in-out infinite alternate;
     z-index: -1;
 }
 .projection-bay::after {
@@ -3496,7 +3514,7 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
     background: radial-gradient(ellipse, var(--projection-ink), transparent 140%);
     box-shadow: -4px 0 0 -2px var(--projection-light), 4px 0 0 -2px var(--projection-ghost),
                 0 4px 14px var(--projection-beam);
-    animation: logo-lift .46s cubic-bezier(.16, .83, .26, 1) both;
+    animation: logo-lift .46s cubic-bezier(.16, .83, .26, 1) both, hologram-hover 2.6s .46s ease-in-out infinite;
 }
 .projection-bay .holo-logo svg {
     width: 73%;
@@ -3516,9 +3534,29 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
     background: var(--projection-light);
     box-shadow: 0 0 9px var(--projection-light);
     opacity: 0;
-    animation: hologram-scan .56s .07s ease-out both;
+    animation: hologram-scan .56s .07s ease-out both, hologram-scanline 3.8s .65s linear infinite;
 }
 .projection-bay .concept-mark { color: var(--projection-light); }
+@keyframes hologram-flicker {
+    0%, 19%, 21%, 57%, 59%, 82%, 84%, 100% { opacity: 1; }
+    20% { opacity: .72; }
+    58% { opacity: .84; }
+    83% { opacity: .65; }
+}
+@keyframes hologram-beam-breathe {
+    from { opacity: .63; }
+    to { opacity: .94; }
+}
+@keyframes hologram-hover {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -4px; }
+}
+@keyframes hologram-scanline {
+    0% { opacity: 0; transform: translateY(0); }
+    5% { opacity: .8; }
+    88% { opacity: .5; }
+    100% { opacity: 0; transform: translateY(53px); }
+}
 @keyframes hologram-on {
     0% { opacity: 0; transform: scaleY(.15); }
     34% { opacity: .64; }
@@ -3601,7 +3639,7 @@ section:not(.motion-in-view) :is(.eyebrow, h1 em, h2 em)::before,
 }
 @media (prefers-reduced-motion: reduce) {
     .project-screenshot-wall, .project-screenshot-stage.is-ready .project-screenshot-layer,
-    .projection-bay::before, .projection-bay .holo-logo, .projection-bay .holo-logo::after { animation: none; }
+    .projection-bay, .projection-bay::before, .projection-bay .holo-logo, .projection-bay .holo-logo::after { animation: none; }
     .tech-cube:active { transform: none; }
 }
 

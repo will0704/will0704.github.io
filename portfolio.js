@@ -49,34 +49,43 @@ let lastCyberClick = 0;
 const playCyberKeyClick = (kind = 'activate') => {
 	if (reduceMotion || !navigator.userActivation?.hasBeenActive) return;
 	const now = performance.now();
-	if (now - lastCyberClick < 70) return;
-	lastCyberClick = now;
+	if (kind === 'activate') {
+		if (now - lastCyberClick < 70) return;
+		lastCyberClick = now;
+	}
 	const AudioContext = window.AudioContext || window.webkitAudioContext;
 	if (!AudioContext) return;
 	cyberAudioContext ||= new AudioContext();
 	if (cyberAudioContext.state === 'suspended') cyberAudioContext.resume().catch(() => {});
 	const start = cyberAudioContext.currentTime;
-	const oscillator = cyberAudioContext.createOscillator();
-	const gain = cyberAudioContext.createGain();
-	const filter = cyberAudioContext.createBiquadFilter();
-	oscillator.type = 'square';
-	if (kind === 'close') {
-		oscillator.frequency.setValueAtTime(620, start);
-		oscillator.frequency.exponentialRampToValueAtTime(150, start + 0.075);
-	} else {
-		oscillator.frequency.setValueAtTime(880, start);
-		oscillator.frequency.exponentialRampToValueAtTime(kind === 'confirm' ? 520 : 260, start + 0.035);
+	const hover = kind === 'activate';
+	const tail = kind === 'close' ? .085 : hover ? .062 : .047;
+	const voice = (type, from, to, volume, duration, shape) => {
+		const oscillator = cyberAudioContext.createOscillator();
+		const filter = cyberAudioContext.createBiquadFilter();
+		const envelope = cyberAudioContext.createGain();
+		oscillator.type = type;
+		oscillator.frequency.setValueAtTime(from, start);
+		oscillator.frequency.exponentialRampToValueAtTime(to, start + duration * .75);
+		filter.type = 'bandpass';
+		filter.frequency.setValueAtTime(shape, start);
+		filter.frequency.exponentialRampToValueAtTime(Math.max(120, shape * .48), start + duration);
+		filter.Q.setValueAtTime(hover ? 1.15 : 1.8, start);
+		envelope.gain.setValueAtTime(.0001, start);
+		envelope.gain.exponentialRampToValueAtTime(volume, start + .002);
+		envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+		oscillator.connect(filter);
+		filter.connect(envelope);
+		envelope.connect(cyberAudioContext.destination);
+		oscillator.start(start);
+		oscillator.stop(start + duration + .004);
+	};
+	if (hover) {
+		voice('triangle', 510, 205, .016, tail, 1900);
+		voice('sine', 1500, 720, .006, .032, 2650);
+		return;
 	}
-	filter.type = 'bandpass';
-	filter.frequency.setValueAtTime(kind === 'close' ? 1100 : 1600, start);
-	filter.Q.setValueAtTime(1.8, start);
-	gain.gain.setValueAtTime(kind === 'close' ? 0.022 : 0.018, start);
-	gain.gain.exponentialRampToValueAtTime(0.001, start + (kind === 'close' ? 0.09 : 0.05));
-	oscillator.connect(filter);
-	filter.connect(gain);
-	gain.connect(cyberAudioContext.destination);
-	oscillator.start(start);
-	oscillator.stop(start + (kind === 'close' ? 0.095 : 0.055));
+	voice('square', kind === 'close' ? 620 : 880, kind === 'close' ? 150 : kind === 'confirm' ? 520 : 260, kind === 'close' ? .022 : .018, tail, kind === 'close' ? 1100 : 1600);
 };
 ['pointerdown', 'keydown'].forEach((eventName) => document.addEventListener(eventName, () => {
 	if (cyberAudioContext?.state === 'suspended') cyberAudioContext.resume().catch(() => {});
@@ -215,12 +224,16 @@ skillItems.forEach((skill, index) => {
 	}
 
 	const show = () => projectLogo(cube, skill);
-	cube.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') show(); });
+	cube.addEventListener('pointerenter', (event) => {
+		if (event.pointerType === 'touch') return;
+		playCyberKeyClick();
+		show();
+	});
 	cube.addEventListener('pointerleave', (event) => {
 		if (event.pointerType !== 'touch' && projectedTile === cube && !cube.matches(':focus-visible')) clearProjection();
 	});
 	cube.addEventListener('focus', () => { if (cube.matches(':focus-visible')) show(); });
-	cube.addEventListener('click', () => { playCyberKeyClick(); show(); });
+	cube.addEventListener('click', () => { playCyberKeyClick('confirm'); show(); });
 	tiles.set(skill, cube);
 	techWall.append(cube);
 
@@ -449,6 +462,43 @@ projectCards.forEach((card, index) => {
 	card.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProjectModal(card, index); } });
 });
 const modalCloseButton = projectModal.querySelector('.modal-close');
+const modalMinimizeButton = projectModal.querySelector('.window-control--minimize');
+const modalMaximizeButton = projectModal.querySelector('.window-control--maximize');
+const modalPanel = projectModal.querySelector('.modal-panel');
+const restoreProjectButton = document.createElement('button');
+restoreProjectButton.className = 'modal-restore';
+restoreProjectButton.type = 'button';
+restoreProjectButton.setAttribute('aria-label', 'Restore minimized project details');
+restoreProjectButton.innerHTML = '<span aria-hidden="true">▱</span><span class="modal-restore-label">Project details</span>';
+document.body.append(restoreProjectButton);
+let projectModalMinimized = false;
+const minimizeProjectModal = () => {
+	if (!projectModal.classList.contains('is-open')) return;
+	projectModalMinimized = true;
+	projectModal.classList.add('is-minimized');
+	projectModal.setAttribute('aria-hidden', 'true');
+	document.body.classList.remove('modal-open');
+	restoreProjectButton.hidden = false;
+	restoreProjectButton.focus();
+};
+const restoreProjectModal = () => {
+	if (!projectModalMinimized) return;
+	projectModalMinimized = false;
+	projectModal.classList.remove('is-minimized');
+	projectModal.setAttribute('aria-hidden', 'false');
+	document.body.classList.add('modal-open');
+	modalMinimizeButton.focus();
+};
+modalMinimizeButton.addEventListener('click', minimizeProjectModal);
+restoreProjectButton.addEventListener('click', restoreProjectModal);
+modalMaximizeButton.setAttribute('aria-label', 'Maximize project details');
+modalMaximizeButton.addEventListener('click', () => {
+	const maximized = modalPanel.classList.toggle('is-maximized');
+	modalMaximizeButton.setAttribute('aria-label', maximized ? 'Restore project details size' : 'Maximize project details');
+	modalMaximizeButton.setAttribute('aria-pressed', String(maximized));
+	modalMaximizeButton.innerHTML = maximized ? '<span aria-hidden="true">▢</span>' : '<span aria-hidden="true">□</span>';
+	playCyberKeyClick('activate');
+});
 modalCloseButton.addEventListener('click', closeProjectModal);
 modalCloseButton.addEventListener('pointerup', (event) => { if (event.pointerType === 'touch') { event.preventDefault(); closeProjectModal(); } });
 projectModal.addEventListener('click', (event) => { if (event.target === projectModal) closeProjectModal(); });
