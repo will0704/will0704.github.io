@@ -162,11 +162,10 @@ function projectLogo(tile, skill) {
 	selectSkill(skill);
 	if (projectedTile === tile && !projection.hidden) return;
 	projectedTile = tile;
-	const tileBounds = tile.getBoundingClientRect();
+	const faceBounds = tile.querySelector('.cube-face--front').getBoundingClientRect();
 	const stageBounds = techStage.getBoundingClientRect();
-	const center = (tileBounds.left + tileBounds.right) / 2 - stageBounds.left;
-	const x = Math.min(stageBounds.width - 52, Math.max(52, center));
-	const y = Math.max(96, tileBounds.top + tileBounds.height / 2 - stageBounds.top);
+	const x = (faceBounds.left + faceBounds.right) / 2 - stageBounds.left;
+	const y = (faceBounds.top + faceBounds.bottom) / 2 - stageBounds.top;
 	const projector = document.createElement('span');
 	projector.className = 'projection-bay';
 	const logo = document.createElement('span');
@@ -178,8 +177,16 @@ function projectLogo(tile, skill) {
 	projection.hidden = false;
 }
 
-const clearProjection = () => { projection.hidden = true; };
-techStage.addEventListener('pointerleave', clearProjection);
+const clearProjection = () => {
+	projection.hidden = true;
+	projectedTile = null;
+};
+techStage.addEventListener('keydown', (event) => {
+	if (event.key === 'Escape') clearProjection();
+});
+document.addEventListener('pointerdown', (event) => {
+	if (event.pointerType === 'touch' && !projection.hidden && !event.target.closest('.tech-cube')) clearProjection();
+});
 spotlight.addEventListener('focusout', (event) => {
 	if (event.target.closest('.tech-cube') && !event.relatedTarget?.closest?.('.tech-cube')) clearProjection();
 });
@@ -207,23 +214,27 @@ skillItems.forEach((skill, index) => {
 		cube.append(face);
 	}
 
-	const show = () => { playCyberKeyClick(); projectLogo(cube, skill); };
+	const show = () => projectLogo(cube, skill);
 	cube.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') show(); });
-	cube.addEventListener('focus', show);
-	cube.addEventListener('click', show);
+	cube.addEventListener('pointerleave', (event) => {
+		if (event.pointerType !== 'touch' && projectedTile === cube && !cube.matches(':focus-visible')) clearProjection();
+	});
+	cube.addEventListener('focus', () => { if (cube.matches(':focus-visible')) show(); });
+	cube.addEventListener('click', () => { playCyberKeyClick(); show(); });
 	tiles.set(skill, cube);
 	techWall.append(cube);
 
 	skill.setAttribute('role', 'button');
 	skill.setAttribute('tabindex', '0');
 	skill.setAttribute('aria-pressed', 'false');
-	const preview = () => { playCyberKeyClick(); selectSkill(skill); };
+	const preview = () => selectSkill(skill);
 	skill.addEventListener('pointerenter', preview);
 	skill.addEventListener('focus', preview);
-	skill.addEventListener('click', preview);
+	skill.addEventListener('click', () => { playCyberKeyClick(); preview(); });
 	skill.addEventListener('keydown', (event) => {
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
+			playCyberKeyClick();
 			preview();
 		}
 	});
